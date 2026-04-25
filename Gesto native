@@ -1,0 +1,781 @@
+import React, { useState } from 'react';
+import {
+  LayoutDashboard, ShoppingCart, Package, ChefHat, BarChart3, Users,
+  Settings, LogOut, TrendingUp, TrendingDown, AlertTriangle, Search,
+  Plus, Minus, X, CreditCard, Banknote, Printer, Download, Upload,
+  Bell, ChevronRight, Edit2, Trash2, Eye, EyeOff, Check,
+  Lock, Mail, Crown, Zap, Star, ArrowUpRight, ArrowDownRight,
+  Calendar, Clock, DollarSign, Percent, AlertCircle, Sparkles,
+  FileSpreadsheet, ChevronDown, MoreVertical, Menu, Flame, Award, Target
+} from 'lucide-react';
+import {
+  LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+} from 'recharts';
+
+// ── Données ──────────────────────────────────────────────────────────────────
+
+const STOCK = [
+  { id:1,  name:'Semoule moyenne',  unit:'kg',   quantity:45,  minStock:20, pricePerUnit:2.5,  supplier:'Moulin Sidi Bou Said' },
+  { id:2,  name:'Viande agneau',    unit:'kg',   quantity:8,   minStock:15, pricePerUnit:42,   supplier:'Boucherie El Menzah' },
+  { id:3,  name:'Tomate fraîche',   unit:'kg',   quantity:25,  minStock:10, pricePerUnit:3.2,  supplier:'Marché Central' },
+  { id:4,  name:"Huile d'olive",    unit:'L',    quantity:12,  minStock:8,  pricePerUnit:18,   supplier:'Domaine Zitouna' },
+  { id:5,  name:'Oignon',           unit:'kg',   quantity:30,  minStock:10, pricePerUnit:1.8,  supplier:'Marché Central' },
+  { id:6,  name:'Harissa',          unit:'kg',   quantity:3.5, minStock:2,  pricePerUnit:12,   supplier:'Le Phare' },
+  { id:7,  name:'Poulet entier',    unit:'kg',   quantity:18,  minStock:10, pricePerUnit:14,   supplier:'Volailles Medina' },
+  { id:8,  name:'Pomme de terre',   unit:'kg',   quantity:40,  minStock:15, pricePerUnit:1.5,  supplier:'Marché Central' },
+  { id:9,  name:'Œufs',             unit:'pcs',  quantity:120, minStock:60, pricePerUnit:0.35, supplier:'Ferme El Ouerda' },
+  { id:10, name:'Thon en boîte',    unit:'pcs',  quantity:48,  minStock:24, pricePerUnit:4.5,  supplier:'Sidi Daoud' },
+  { id:11, name:'Feuille de brik',  unit:'pcs',  quantity:85,  minStock:50, pricePerUnit:0.4,  supplier:'Pâtisserie Masmoudi' },
+  { id:12, name:'Menthe fraîche',   unit:'botte',quantity:15,  minStock:8,  pricePerUnit:1.2,  supplier:'Marché Central' },
+  { id:13, name:'Thé vert',         unit:'kg',   quantity:2.8, minStock:1.5,pricePerUnit:35,   supplier:'Import Maghreb' },
+  { id:14, name:'Sucre',            unit:'kg',   quantity:22,  minStock:10, pricePerUnit:2,    supplier:'STSM' },
+  { id:15, name:'Pignons de pin',   unit:'kg',   quantity:1.2, minStock:2,  pricePerUnit:85,   supplier:'Import Maghreb' },
+];
+
+const RECIPES = [
+  { id:1, name:'Couscous Agneau',   category:'Plat principal', sellPrice:28, image:'🍲',
+    ingredients:[{s:1,q:.2},{s:2,q:.25},{s:3,q:.15},{s:5,q:.1},{s:4,q:.03},{s:6,q:.02}] },
+  { id:2, name:"Brik à l'œuf",     category:'Entrée',         sellPrice:6,  image:'🥟',
+    ingredients:[{s:11,q:1},{s:9,q:1},{s:10,q:.3},{s:12,q:.1},{s:4,q:.02}] },
+  { id:3, name:'Lablebi',           category:'Plat principal', sellPrice:8,  image:'🍜',
+    ingredients:[{s:4,q:.04},{s:6,q:.03},{s:9,q:1},{s:10,q:.2}] },
+  { id:4, name:'Poulet Rôti',       category:'Plat principal', sellPrice:22, image:'🍗',
+    ingredients:[{s:7,q:.4},{s:8,q:.3},{s:5,q:.1},{s:4,q:.04}] },
+  { id:5, name:'Thé à la menthe',   category:'Boisson',        sellPrice:3,  image:'🍵',
+    ingredients:[{s:13,q:.01},{s:12,q:.05},{s:14,q:.03},{s:15,q:.005}] },
+  { id:6, name:'Salade Tunisienne', category:'Entrée',         sellPrice:7,  image:'🥗',
+    ingredients:[{s:3,q:.2},{s:5,q:.08},{s:4,q:.03},{s:10,q:.15},{s:9,q:1}] },
+  { id:7, name:'Mlewi',             category:'Entrée',         sellPrice:5,  image:'🫓',
+    ingredients:[{s:1,q:.15},{s:4,q:.025}] },
+  { id:8, name:'Chorba Frik',       category:'Entrée',         sellPrice:6,  image:'🍲',
+    ingredients:[{s:2,q:.08},{s:3,q:.1},{s:5,q:.06},{s:4,q:.02}] },
+];
+
+const genHistory = () => {
+  const d = [];
+  const today = new Date('2026-04-16');
+  for (let i=13;i>=0;i--) {
+    const dt = new Date(today); dt.setDate(dt.getDate()-i);
+    const wk = dt.getDay()===0||dt.getDay()===6;
+    const base = wk?2800:1800, v = Math.random()*800-400;
+    d.push({
+      dayShort: dt.getDate()+'/'+(dt.getMonth()+1),
+      ca: Math.round(base+v),
+      orders: Math.round((base+v)/22),
+      foodCost: Math.round((base+v)*(0.28+Math.random()*.08)*100)/100,
+    });
+  }
+  return d;
+};
+const HISTORY = genHistory();
+
+const TOP = [
+  { name:'Couscous Agneau', sold:142, revenue:3976, trend:12 },
+  { name:'Poulet Rôti',     sold:98,  revenue:2156, trend:8  },
+  { name:"Brik à l'œuf",   sold:186, revenue:1116, trend:15 },
+  { name:'Thé à la menthe', sold:245, revenue:735,  trend:22 },
+  { name:'Lablebi',         sold:76,  revenue:608,  trend:-5 },
+];
+
+// ── Utilitaires ───────────────────────────────────────────────────────────────
+
+const tnd  = n => new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:3}).format(n)+' TND';
+const cost = (r,stock) => r.ingredients.reduce((t,i)=>{ const s=stock.find(x=>x.id===i.s); return t+(s?s.pricePerUnit*i.q:0); },0);
+
+// ── Login ─────────────────────────────────────────────────────────────────────
+
+function Login({ onLogin }) {
+  const [show,setShow]=useState(false), [loading,setLoading]=useState(false);
+  const go = () => { setLoading(true); setTimeout(()=>{onLogin();setLoading(false)},600); };
+  return (
+    <div className="min-h-screen flex bg-neutral-950 text-white">
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
+        <div className="absolute inset-0" style={{background:'radial-gradient(circle at 30% 20%,rgba(212,165,116,.15),transparent 50%),#0a0a0a'}}/>
+        <div className="relative z-10 flex flex-col justify-between p-12 w-full">
+          <Logo/>
+          <div>
+            <div className="text-[#d4a574] text-sm tracking-[.3em] uppercase mb-4">Nouveauté 2026</div>
+            <h1 className="font-serif text-6xl leading-tight mb-6">La gestion de restaurant <em className="text-[#d4a574]">réinventée</em></h1>
+            <p className="text-neutral-400 text-lg max-w-md">Pensé pour les restaurateurs tunisiens. POS, stock, food cost et analytics — tout dans une seule app.</p>
+          </div>
+          <div className="flex gap-8 text-neutral-500 text-sm">
+            <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-green-400 animate-pulse inline-block"/>2 400+ restos actifs</span>
+            <span>🇹🇳 Made in Tunisia</span>
+          </div>
+        </div>
+      </div>
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-neutral-50 text-neutral-900">
+        <div className="w-full max-w-md">
+          <div className="lg:hidden mb-10"><Logo dark/></div>
+          <div className="mb-10">
+            <div className="text-xs tracking-[.3em] uppercase text-[#c9a961] mb-3">Connexion</div>
+            <h2 className="font-serif text-4xl mb-3">Bon retour.</h2>
+          </div>
+          <div className="space-y-5">
+            <Field icon={<Mail className="w-4 h-4"/>} placeholder="vous@restaurant.tn" defaultValue="admin@monrestaurant.tn"/>
+            <div className="relative">
+              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"><Lock className="w-4 h-4"/></div>
+              <input type={show?'text':'password'} defaultValue="demo2026"
+                className="w-full bg-white border border-neutral-200 rounded-lg py-3.5 pl-11 pr-11 focus:border-[#c9a961] outline-none"/>
+              <button onClick={()=>setShow(!show)} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400">
+                {show?<EyeOff className="w-4 h-4"/>:<Eye className="w-4 h-4"/>}
+              </button>
+            </div>
+            <button onClick={go} disabled={loading}
+              className="w-full py-3.5 rounded-lg font-medium text-white flex items-center justify-center gap-2 disabled:opacity-60"
+              style={{background:'linear-gradient(135deg,#0a0a0a,#1a1a1a)'}}>
+              {loading?<><Spin/> Connexion…</>:<>Se connecter <ChevronRight className="w-4 h-4"/></>}
+            </button>
+          </div>
+          <div className="mt-8 pt-6 border-t border-neutral-200 text-xs text-neutral-400 text-center">
+            Démo : <code className="px-1.5 py-0.5 bg-neutral-100 rounded">admin@monrestaurant.tn</code> / <code className="px-1.5 py-0.5 bg-neutral-100 rounded">demo2026</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const Logo = ({dark}) => (
+  <div className="flex items-center gap-3">
+    <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{background:'linear-gradient(135deg,#d4a574,#c9a961)'}}>
+      <ChefHat className="w-5 h-5 text-neutral-950" strokeWidth={2.5}/>
+    </div>
+    <div>
+      <div className={`font-serif text-lg ${dark?'text-neutral-900':''}`}>RestoGest</div>
+      <div className="text-[10px] text-neutral-500 tracking-[.2em] uppercase">Mon Restaurant</div>
+    </div>
+  </div>
+);
+
+const Field = ({icon,placeholder,defaultValue}) => (
+  <div className="relative">
+    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400">{icon}</div>
+    <input placeholder={placeholder} defaultValue={defaultValue}
+      className="w-full bg-white border border-neutral-200 rounded-lg py-3.5 pl-11 pr-4 focus:border-[#c9a961] outline-none"/>
+  </div>
+);
+
+const Spin = () => <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"/>;
+
+// ── Sidebar ───────────────────────────────────────────────────────────────────
+
+const NAV = [
+  {id:'dashboard',icon:LayoutDashboard,label:'Tableau de bord'},
+  {id:'pos',       icon:ShoppingCart,   label:'Point de vente'},
+  {id:'stock',     icon:Package,        label:'Stock'},
+  {id:'recipes',   icon:ChefHat,        label:'Fiches techniques'},
+  {id:'reports',   icon:BarChart3,      label:'Rapports'},
+  {id:'users',     icon:Users,          label:'Personnel'},
+  {id:'settings',  icon:Settings,       label:'Paramètres'},
+];
+
+function Sidebar({current,set,logout,open,setOpen}) {
+  return (
+    <>
+      {open && <div className="lg:hidden fixed inset-0 bg-black/50 z-30" onClick={()=>setOpen(false)}/>}
+      <aside className={`fixed lg:sticky top-0 left-0 h-screen w-64 bg-neutral-950 text-white flex flex-col z-40 transition-transform ${open?'translate-x-0':'-translate-x-full lg:translate-x-0'}`}>
+        <div className="p-6 border-b border-neutral-800"><Logo/></div>
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+          {NAV.map(({id,icon:Icon,label})=>{
+            const a=current===id;
+            return (
+              <button key={id} onClick={()=>{set(id);setOpen(false);}}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${a?'bg-white text-neutral-950 font-medium':'text-neutral-400 hover:text-white hover:bg-white/5'}`}>
+                <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={a?2.5:2}/>
+                <span className="flex-1 text-left">{label}</span>
+                {a && <ChevronRight className="w-3.5 h-3.5"/>}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="p-3">
+          <div className="rounded-xl p-4 relative overflow-hidden" style={{background:'linear-gradient(135deg,#d4a574,#8b6f3d)'}}>
+            <Crown className="absolute -right-4 -top-4 w-16 h-16 opacity-20"/>
+            <div className="relative text-neutral-950">
+              <div className="text-[10px] uppercase tracking-[.2em] opacity-70 mb-1">Plan Pro</div>
+              <div className="font-serif text-base mb-2">Passez à Premium</div>
+              <button className="bg-neutral-950 text-white text-xs px-3 py-1.5 rounded-md">Découvrir</button>
+            </div>
+          </div>
+        </div>
+        <div className="p-3 border-t border-neutral-800">
+          <button onClick={logout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-neutral-400 hover:text-white hover:bg-white/5">
+            <LogOut className="w-4 h-4"/> Déconnexion
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+// ── Topbar ────────────────────────────────────────────────────────────────────
+
+function Topbar({title,sub,onMenu}) {
+  return (
+    <div className="flex items-center justify-between px-4 sm:px-8 py-5 border-b border-neutral-200 bg-white/80 backdrop-blur-xl sticky top-0 z-20">
+      <div className="flex items-center gap-4 min-w-0">
+        <button onClick={onMenu} className="lg:hidden p-2 -ml-2 text-neutral-600"><Menu className="w-5 h-5"/></button>
+        <div>
+          {sub && <div className="text-xs tracking-[.2em] uppercase text-[#c9a961] mb-0.5">{sub}</div>}
+          <h1 className="font-serif text-2xl sm:text-3xl">{title}</h1>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <button className="p-2 border border-neutral-200 rounded-lg text-neutral-600 relative">
+          <Bell className="w-4 h-4"/>
+          <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#d4a574] text-white text-[10px] rounded-full flex items-center justify-center font-bold">3</span>
+        </button>
+        <div className="flex items-center gap-2 pl-3 border-l border-neutral-200">
+          <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-medium" style={{background:'linear-gradient(135deg,#d4a574,#8b6f3d)'}}>MB</div>
+          <div className="hidden sm:block">
+            <div className="text-sm font-medium">Mohamed B.</div>
+            <div className="text-xs text-neutral-500">Admin</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+
+function Dashboard({stock}) {
+  const todayCA   = HISTORY[HISTORY.length-1].ca;
+  const yCA       = HISTORY[HISTORY.length-2].ca;
+  const delta     = (todayCA-yCA)/yCA*100;
+  const totalCA   = HISTORY.reduce((s,d)=>s+d.ca,0);
+  const totalOrd  = HISTORY.reduce((s,d)=>s+d.orders,0);
+  const avgTicket = totalCA/totalOrd;
+  const avgFC     = HISTORY.reduce((s,d)=>s+d.foodCost,0)/totalCA*100;
+  const lowStock  = stock.filter(s=>s.quantity<=s.minStock);
+
+  const pie = [
+    {name:'Plats principaux',value:58,color:'#d4a574'},
+    {name:'Entrées',         value:22,color:'#8b6f3d'},
+    {name:'Boissons',        value:15,color:'#c9a961'},
+    {name:'Desserts',        value:5, color:'#e8d4a8'},
+  ];
+
+  return (
+    <div className="p-4 sm:p-8 space-y-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <KPI label="CA aujourd'hui"  value={tnd(todayCA)}         delta={delta}    icon={DollarSign} dark/>
+        <KPI label="Commandes"       value={HISTORY[HISTORY.length-1].orders} delta={8.4} icon={ShoppingCart}/>
+        <KPI label="Panier moyen"    value={tnd(avgTicket)}        delta={3.2}      icon={Target}/>
+        <KPI label="Food cost moy."  value={avgFC.toFixed(1)+'%'}  delta={-2.1}     icon={Percent} inv/>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 bg-white rounded-xl border border-neutral-200 p-6">
+          <div className="text-xs tracking-[.2em] uppercase text-[#c9a961] mb-1">Performance</div>
+          <h3 className="font-serif text-xl mb-6">Chiffre d'affaires — 14 jours</h3>
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart data={HISTORY}>
+              <defs>
+                <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#d4a574" stopOpacity={.4}/>
+                  <stop offset="100%" stopColor="#d4a574" stopOpacity={0}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f5" vertical={false}/>
+              <XAxis dataKey="dayShort" axisLine={false} tickLine={false} tick={{fontSize:11,fill:'#a3a3a3'}}/>
+              <YAxis axisLine={false} tickLine={false} tick={{fontSize:11,fill:'#a3a3a3'}} tickFormatter={v=>v+' TND'}/>
+              <Tooltip contentStyle={{background:'#0a0a0a',border:'none',borderRadius:8,color:'white'}} formatter={v=>tnd(v)}/>
+              <Area type="monotone" dataKey="ca" stroke="#d4a574" strokeWidth={2.5} fill="url(#g)"/>
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="bg-white rounded-xl border border-neutral-200 p-6">
+          <div className="text-xs tracking-[.2em] uppercase text-[#c9a961] mb-1">Répartition</div>
+          <h3 className="font-serif text-xl mb-4">Par catégorie</h3>
+          <ResponsiveContainer width="100%" height={180}>
+            <PieChart>
+              <Pie data={pie} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={2} dataKey="value">
+                {pie.map((e,i)=><Cell key={i} fill={e.color}/>)}
+              </Pie>
+              <Tooltip contentStyle={{background:'#0a0a0a',border:'none',borderRadius:8,color:'white'}}/>
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="space-y-2 mt-3">
+            {pie.map(c=>(
+              <div key={c.name} className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-full" style={{background:c.color}}/>{c.name}</div>
+                <span className="font-medium">{c.value}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white rounded-xl border border-neutral-200 p-6">
+          <div className="text-xs tracking-[.2em] uppercase text-[#c9a961] mb-1">Best-sellers</div>
+          <h3 className="font-serif text-xl mb-4">Top produits</h3>
+          {TOP.map((p,i)=>(
+            <div key={p.name} className="flex items-center gap-4 p-3 rounded-lg hover:bg-neutral-50 transition">
+              <div className="w-8 h-8 rounded-md bg-neutral-100 text-neutral-600 font-medium text-sm flex items-center justify-center">{i+1}</div>
+              <div className="flex-1 min-w-0">
+                <div className="font-medium truncate">{p.name}</div>
+                <div className="text-xs text-neutral-500">{p.sold} vendus · {tnd(p.revenue)}</div>
+              </div>
+              <div className={`flex items-center gap-1 text-xs font-medium ${p.trend>0?'text-green-600':'text-red-500'}`}>
+                {p.trend>0?<ArrowUpRight className="w-3 h-3"/>:<ArrowDownRight className="w-3 h-3"/>}
+                {Math.abs(p.trend)}%
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="rounded-xl overflow-hidden" style={{background:'linear-gradient(135deg,#0a0a0a,#1a1a1a)'}}>
+          <div className="p-6 text-white">
+            <div className="flex items-center gap-2 mb-5">
+              <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{background:'#d4a574'}}><Sparkles className="w-4 h-4 text-neutral-950"/></div>
+              <div>
+                <div className="text-[10px] tracking-[.2em] uppercase text-[#d4a574]">IA Analytics</div>
+                <h3 className="font-serif text-xl">Recommandations</h3>
+              </div>
+            </div>
+            <div className="space-y-3">
+              {lowStock.length>0 && <Alert icon={AlertTriangle} color="#ef4444" title={`${lowStock.length} article(s) en rupture`} text={`${lowStock[0].name} sous seuil critique`}/>}
+              <Alert icon={TrendingDown} color="#f59e0b" title="Food cost élevé sur Lablebi" text="42% vs 30% cible — ajuster portion ou prix"/>
+              <Alert icon={Sparkles}     color="#d4a574"  title="Thé menthe : marge 82%"      text="Demande +22% — test prix à 3.5 TND suggéré"/>
+              <Alert icon={Flame}        color="#10b981"  title="Pic prévu ce weekend"        text="+34% attendu — renforcer stock agneau"/>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const KPI = ({label,value,delta,icon:Icon,dark,inv}) => {
+  const pos = inv ? delta<0 : delta>0;
+  return (
+    <div className={`rounded-xl p-5 border ${dark?'border-transparent text-white':'bg-white border-neutral-200'}`}
+      style={dark?{background:'linear-gradient(135deg,#0a0a0a,#1a1a1a)'}:{}}>
+      <div className="flex items-start justify-between mb-3">
+        <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${dark?'bg-[#d4a574]/20 text-[#d4a574]':'bg-neutral-100 text-neutral-600'}`}>
+          <Icon className="w-4 h-4"/>
+        </div>
+        <div className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md ${pos?(dark?'bg-green-500/20 text-green-400':'bg-green-50 text-green-700'):(dark?'bg-red-500/20 text-red-400':'bg-red-50 text-red-700')}`}>
+          {delta>0?<ArrowUpRight className="w-3 h-3"/>:<ArrowDownRight className="w-3 h-3"/>}
+          {Math.abs(delta).toFixed(1)}%
+        </div>
+      </div>
+      <div className={`text-xs mb-1 ${dark?'text-neutral-400':'text-neutral-500'}`}>{label}</div>
+      <div className="font-serif text-xl sm:text-2xl tracking-tight">{value}</div>
+    </div>
+  );
+};
+
+const Alert = ({icon:Icon,color,title,text}) => (
+  <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/10">
+    <div className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0" style={{background:`${color}20`}}>
+      <Icon className="w-4 h-4" style={{color}}/>
+    </div>
+    <div className="flex-1 min-w-0">
+      <div className="text-sm font-medium">{title}</div>
+      <div className="text-xs text-neutral-400 mt-0.5">{text}</div>
+    </div>
+  </div>
+);
+
+// ── POS ───────────────────────────────────────────────────────────────────────
+
+function POS({stock}) {
+  const [cart,setCart]   = useState([]);
+  const [cat,setCat]     = useState('Tous');
+  const [q,setQ]         = useState('');
+  const [modal,setModal] = useState(false);
+
+  const cats = ['Tous',...new Set(RECIPES.map(r=>r.category))];
+  const list = RECIPES.filter(r=>(cat==='Tous'||r.category===cat)&&r.name.toLowerCase().includes(q.toLowerCase()));
+
+  const add = r => setCart(p=>{ const e=p.find(i=>i.id===r.id); return e?p.map(i=>i.id===r.id?{...i,qty:i.qty+1}:i):[...p,{...r,qty:1}]; });
+  const upd = (id,d) => setCart(p=>p.map(i=>i.id===id?{...i,qty:Math.max(0,i.qty+d)}:i).filter(i=>i.qty>0));
+
+  const sub   = cart.reduce((s,i)=>s+i.sellPrice*i.qty,0);
+  const total = sub*1.19;
+
+  return (
+    <div className="flex flex-col lg:flex-row h-[calc(100vh-5rem)] bg-neutral-50">
+      <div className="flex-1 p-4 sm:p-6 overflow-y-auto">
+        <div className="relative mb-4">
+          <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"/>
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher…"
+            className="w-full bg-white border border-neutral-200 rounded-lg py-3 pl-11 pr-4 focus:border-[#c9a961] outline-none"/>
+        </div>
+        <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+          {cats.map(c=>(
+            <button key={c} onClick={()=>setCat(c)}
+              className={`px-4 py-2 rounded-lg text-sm whitespace-nowrap ${cat===c?'bg-neutral-900 text-white':'bg-white border border-neutral-200 text-neutral-600'}`}>{c}</button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {list.map(r=>{
+            const c=cost(r,stock), m=((r.sellPrice-c)/r.sellPrice*100);
+            return (
+              <button key={r.id} onClick={()=>add(r)}
+                className="bg-white rounded-xl border border-neutral-200 p-4 text-left hover:border-[#d4a574] hover:shadow-lg transition-all">
+                <div className="text-4xl mb-3">{r.image}</div>
+                <div className="font-medium text-sm mb-1">{r.name}</div>
+                <div className="text-xs text-neutral-500 mb-2">{r.category}</div>
+                <div className="flex items-end justify-between">
+                  <div className="font-serif text-lg">{r.sellPrice.toFixed(2)} <span className="text-xs text-neutral-500">TND</span></div>
+                  <div className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${m>60?'bg-green-50 text-green-700':m>40?'bg-amber-50 text-amber-700':'bg-red-50 text-red-700'}`}>M.{m.toFixed(0)}%</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="w-full lg:w-96 bg-white border-t lg:border-t-0 lg:border-l border-neutral-200 flex flex-col">
+        <div className="p-5 border-b border-neutral-200 flex items-center justify-between">
+          <div>
+            <div className="text-xs tracking-[.2em] uppercase text-[#c9a961] mb-1">Commande</div>
+            <div className="font-serif text-xl">Table #{Math.floor(Math.random()*20)+1}</div>
+          </div>
+          <button onClick={()=>setCart([])} className="text-xs text-neutral-500 hover:text-red-500">Vider</button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-4">
+          {cart.length===0?(
+            <div className="text-center py-12 text-neutral-400">
+              <ShoppingCart className="w-10 h-10 mx-auto mb-3 opacity-40"/>
+              <div className="text-sm">Panier vide</div>
+            </div>
+          ):(
+            <div className="space-y-2">
+              {cart.map(item=>(
+                <div key={item.id} className="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 border border-neutral-200">
+                  <div className="text-2xl">{item.image}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium truncate">{item.name}</div>
+                    <div className="text-xs text-neutral-500">{item.sellPrice.toFixed(2)} TND</div>
+                  </div>
+                  <div className="flex items-center gap-1 bg-white border border-neutral-200 rounded-md">
+                    <button onClick={()=>upd(item.id,-1)} className="w-7 h-7 flex items-center justify-center hover:bg-neutral-100 rounded-l-md"><Minus className="w-3 h-3"/></button>
+                    <div className="w-7 text-center text-sm font-medium">{item.qty}</div>
+                    <button onClick={()=>upd(item.id,1)}  className="w-7 h-7 flex items-center justify-center hover:bg-neutral-100 rounded-r-md"><Plus className="w-3 h-3"/></button>
+                  </div>
+                  <div className="text-sm font-medium w-14 text-right">{(item.sellPrice*item.qty).toFixed(2)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="p-5 border-t border-neutral-200 space-y-3 bg-neutral-50">
+          <div className="space-y-1 text-sm">
+            <div className="flex justify-between text-neutral-600"><span>Sous-total</span><span>{tnd(sub)}</span></div>
+            <div className="flex justify-between text-neutral-600"><span>TVA 19%</span><span>{tnd(sub*.19)}</span></div>
+            <div className="flex justify-between font-serif text-xl pt-2 border-t border-neutral-200"><span>Total</span><span>{tnd(total)}</span></div>
+          </div>
+          <button disabled={!cart.length} onClick={()=>setModal(true)}
+            className="w-full py-3.5 rounded-lg font-medium text-white disabled:opacity-40"
+            style={{background:'linear-gradient(135deg,#0a0a0a,#1a1a1a)'}}>
+            Valider →
+          </button>
+        </div>
+      </div>
+      {modal && <PayModal total={total} onClose={()=>setModal(false)} onDone={()=>{setCart([]);setModal(false);}}/>}
+    </div>
+  );
+}
+
+function PayModal({total,onClose,onDone}) {
+  const [m,setM]=useState('cash'), [done,setDone]=useState(false);
+  return (
+    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl">
+        {done?(
+          <div className="p-10 text-center">
+            <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4"><Check className="w-8 h-8 text-green-600" strokeWidth={3}/></div>
+            <h3 className="font-serif text-2xl mb-2">Confirmé</h3>
+            <p className="text-neutral-500 mb-6">{tnd(total)} encaissé</p>
+            <button onClick={onDone} className="w-full py-3 rounded-lg bg-neutral-900 text-white font-medium">Nouvelle commande</button>
+          </div>
+        ):(
+          <>
+            <div className="p-6 border-b border-neutral-200 flex items-center justify-between">
+              <h3 className="font-serif text-2xl">Paiement</h3>
+              <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center"><X className="w-4 h-4"/></button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="text-center p-5 bg-neutral-50 rounded-lg">
+                <div className="text-xs text-neutral-500 mb-1">Total</div>
+                <div className="font-serif text-4xl">{tnd(total)}</div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[{id:'cash',icon:Banknote,label:'Espèces'},{id:'card',icon:CreditCard,label:'Carte'},{id:'mix',icon:Zap,label:'Mixte'}].map(({id,icon:Icon,label})=>(
+                  <button key={id} onClick={()=>setM(id)}
+                    className={`p-3 rounded-lg border-2 transition ${m===id?'border-[#d4a574] bg-[#d4a574]/5':'border-neutral-200'}`}>
+                    <Icon className={`w-5 h-5 mx-auto mb-1 ${m===id?'text-[#d4a574]':'text-neutral-500'}`}/>
+                    <div className="text-xs">{label}</div>
+                  </button>
+                ))}
+              </div>
+              <button onClick={()=>setDone(true)} className="w-full py-3.5 rounded-lg text-white font-medium" style={{background:'linear-gradient(135deg,#0a0a0a,#1a1a1a)'}}>
+                Confirmer
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Stock ─────────────────────────────────────────────────────────────────────
+
+function Stock({stock}) {
+  const [q,setQ]=useState(''), [f,setF]=useState('all');
+  const list = stock.filter(s=>s.name.toLowerCase().includes(q.toLowerCase())&&(f==='all'||(f==='low'&&s.quantity<=s.minStock)||(f==='ok'&&s.quantity>s.minStock)));
+  const totalVal = stock.reduce((s,i)=>s+i.quantity*i.pricePerUnit,0);
+  const low = stock.filter(s=>s.quantity<=s.minStock).length;
+  return (
+    <div className="p-4 sm:p-8 space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <KPISimple label="Valeur du stock" value={tnd(totalVal)} sub={`${stock.length} références`}/>
+        <KPISimple label="Alertes stock faible" value={<span className="text-red-600">{low}</span>} sub="À réapprovisionner"/>
+        <KPISimple label="Dernière mise à jour" value="Aujourd'hui" sub="16 avril 2026"/>
+      </div>
+      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden">
+        <div className="p-4 border-b border-neutral-200 flex flex-wrap gap-3">
+          <div className="relative flex-1 min-w-48">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"/>
+            <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher…" className="w-full bg-neutral-50 border border-neutral-200 rounded-lg py-2.5 pl-10 pr-4 text-sm focus:border-[#c9a961] outline-none"/>
+          </div>
+          <select value={f} onChange={e=>setF(e.target.value)} className="px-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-sm">
+            <option value="all">Tous</option><option value="low">Stock faible</option><option value="ok">OK</option>
+          </select>
+          <button className="px-4 py-2.5 text-sm text-white rounded-lg flex items-center gap-2" style={{background:'#0a0a0a'}}><Plus className="w-4 h-4"/> Ajouter</button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-neutral-50 text-xs uppercase tracking-wider text-neutral-500">
+              <tr>{['Matière première','Quantité','Seuil mini','Prix/u','Valeur','Statut'].map(h=><th key={h} className="text-left px-5 py-3 font-medium">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {list.map(s=>{
+                const low=s.quantity<=s.minStock, crit=s.quantity<=s.minStock*.5;
+                return (
+                  <tr key={s.id} className="border-t border-neutral-100 hover:bg-neutral-50 transition">
+                    <td className="px-5 py-4 font-medium">{s.name}</td>
+                    <td className="px-5 py-4">{s.quantity} <span className="text-xs text-neutral-500">{s.unit}</span></td>
+                    <td className="px-5 py-4 text-neutral-500">{s.minStock} {s.unit}</td>
+                    <td className="px-5 py-4">{s.pricePerUnit.toFixed(2)} TND</td>
+                    <td className="px-5 py-4 font-medium">{(s.quantity*s.pricePerUnit).toFixed(2)} TND</td>
+                    <td className="px-5 py-4">
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium ${crit?'bg-red-50 text-red-700':low?'bg-amber-50 text-amber-700':'bg-green-50 text-green-700'}`}>
+                        <div className={`w-1.5 h-1.5 rounded-full ${crit?'bg-red-500':low?'bg-amber-500':'bg-green-500'}`}/>
+                        {crit?'Critique':low?'Faible':'OK'}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const KPISimple = ({label,value,sub}) => (
+  <div className="bg-white rounded-xl border border-neutral-200 p-5">
+    <div className="text-xs text-neutral-500 mb-1">{label}</div>
+    <div className="font-serif text-2xl">{value}</div>
+    <div className="text-xs text-neutral-400 mt-1">{sub}</div>
+  </div>
+);
+
+// ── Fiches techniques ─────────────────────────────────────────────────────────
+
+function Recipes({stock}) {
+  const [sel,setSel]=useState(RECIPES[0]);
+  return (
+    <div className="p-4 sm:p-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between mb-3">
+            <div className="text-xs tracking-[.2em] uppercase text-neutral-500">Recettes · {RECIPES.length}</div>
+            <button className="text-xs text-[#c9a961] flex items-center gap-1"><Plus className="w-3 h-3"/> Nouvelle</button>
+          </div>
+          {RECIPES.map(r=>{
+            const m=((r.sellPrice-cost(r,stock))/r.sellPrice*100), a=sel?.id===r.id;
+            return (
+              <button key={r.id} onClick={()=>setSel(r)}
+                className={`w-full text-left p-4 rounded-xl border transition-all ${a?'bg-neutral-900 text-white border-neutral-900':'bg-white border-neutral-200 hover:border-neutral-300'}`}>
+                <div className="flex items-center gap-3">
+                  <div className="text-2xl">{r.image}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-sm">{r.name}</div>
+                    <div className={`text-xs ${a?'text-neutral-400':'text-neutral-500'}`}>{r.category}</div>
+                  </div>
+                  <div className={`text-xs font-medium ${m>60?'text-green-500':m>40?'text-amber-500':'text-red-500'}`}>{m.toFixed(0)}%</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        {sel && <RecipeDetail r={sel} stock={stock}/>}
+      </div>
+    </div>
+  );
+}
+
+function RecipeDetail({r,stock}) {
+  const c=cost(r,stock), m=r.sellPrice-c, mp=(m/r.sellPrice*100), fc=(c/r.sellPrice*100);
+  return (
+    <div className="lg:col-span-2 space-y-5">
+      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden">
+        <div className="p-6 border-b" style={{background:'linear-gradient(135deg,#fafafa,#f0ebe0)'}}>
+          <div className="flex items-start gap-4">
+            <div className="text-5xl">{r.image}</div>
+            <div className="flex-1">
+              <div className="text-xs tracking-[.2em] uppercase text-[#c9a961] mb-1">{r.category}</div>
+              <h2 className="font-serif text-3xl">{r.name}</h2>
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-neutral-200">
+          {[['Coût matière',tnd(c)],['Prix vente',tnd(r.sellPrice)],['Marge',mp.toFixed(1)+'%'],['Food cost',fc.toFixed(1)+'%']].map(([l,v])=>(
+            <div key={l} className="p-5"><div className="text-xs text-neutral-500 mb-1">{l}</div><div className="font-serif text-xl">{v}</div></div>
+          ))}
+        </div>
+      </div>
+      <div className="bg-white rounded-xl border border-neutral-200 p-6">
+        <h3 className="font-serif text-xl mb-4">Composition</h3>
+        <div className="space-y-2">
+          {r.ingredients.map((ing,i)=>{
+            const item=stock.find(x=>x.id===ing.s); if(!item) return null;
+            const ic=item.pricePerUnit*ing.q, pct=ic/c*100;
+            return (
+              <div key={i} className="flex items-center gap-4 p-3 rounded-lg hover:bg-neutral-50">
+                <div className="w-8 h-8 rounded-md bg-[#d4a574]/10 text-[#8b6f3d] font-medium text-sm flex items-center justify-center">{i+1}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium text-sm">{item.name}</div>
+                  <div className="text-xs text-neutral-500">{ing.q} {item.unit} × {item.pricePerUnit} TND</div>
+                </div>
+                <div className="hidden sm:block w-28">
+                  <div className="h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                    <div className="h-full rounded-full" style={{width:`${pct}%`,background:'linear-gradient(90deg,#d4a574,#8b6f3d)'}}/>
+                  </div>
+                  <div className="text-[10px] text-neutral-500 mt-0.5">{pct.toFixed(0)}% du coût</div>
+                </div>
+                <div className="text-sm font-medium w-16 text-right">{tnd(ic)}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-5 p-4 rounded-lg border-2 border-dashed border-[#d4a574] bg-[#d4a574]/5">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 bg-[#d4a574]"><Sparkles className="w-4 h-4 text-white"/></div>
+            <div>
+              <div className="text-xs tracking-[.2em] uppercase text-[#8b6f3d] mb-1">Suggestion IA</div>
+              <div className="text-sm text-neutral-700">
+                Prix optimal suggéré : <strong>{tnd(c*3.2)}</strong> (food cost cible 31%).
+                {fc>35 && <span className="text-red-600"> Food cost trop élevé — ajuster portion ou négocier fournisseur.</span>}
+                {fc<25 && <span className="text-green-600"> Excellente rentabilité — mettre en avant !</span>}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Rapports ──────────────────────────────────────────────────────────────────
+
+function Reports() {
+  const fcData = [
+    {name:'Couscous',actual:32,target:30},{name:'Poulet',actual:28,target:30},
+    {name:'Brik',actual:25,target:30},{name:'Lablebi',actual:42,target:30},
+    {name:'Thé',actual:18,target:30},{name:'Salade',actual:33,target:30},
+  ];
+  return (
+    <div className="p-4 sm:p-8 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-xl border border-neutral-200 p-6">
+          <div className="text-xs tracking-[.2em] uppercase text-[#c9a961] mb-1">Rentabilité</div>
+          <h3 className="font-serif text-xl mb-5">Food cost par produit</h3>
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={fcData} layout="vertical" margin={{left:10}}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f5" horizontal={false}/>
+              <XAxis type="number" axisLine={false} tickLine={false} tick={{fontSize:11,fill:'#a3a3a3'}} tickFormatter={v=>v+'%'}/>
+              <YAxis type="category" dataKey="name" axisLine={false} tickLine={false} tick={{fontSize:11,fill:'#525252'}} width={70}/>
+              <Tooltip contentStyle={{background:'#0a0a0a',border:'none',borderRadius:8,color:'white'}}/>
+              <Bar dataKey="actual" name="Food cost" radius={[0,4,4,0]}>
+                {fcData.map((e,i)=><Cell key={i} fill={e.actual>e.target?'#ef4444':e.actual>25?'#d4a574':'#10b981'}/>)}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="bg-white rounded-xl border border-neutral-200 p-6">
+          <div className="text-xs tracking-[.2em] uppercase text-[#c9a961] mb-1">Évolution</div>
+          <h3 className="font-serif text-xl mb-5">Ventes vs Food cost</h3>
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={HISTORY}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f5"/>
+              <XAxis dataKey="dayShort" axisLine={false} tickLine={false} tick={{fontSize:11,fill:'#a3a3a3'}}/>
+              <YAxis axisLine={false} tickLine={false} tick={{fontSize:11,fill:'#a3a3a3'}}/>
+              <Tooltip contentStyle={{background:'#0a0a0a',border:'none',borderRadius:8,color:'white'}}/>
+              <Legend wrapperStyle={{fontSize:12}}/>
+              <Line type="monotone" dataKey="ca" stroke="#0a0a0a" strokeWidth={2} name="Ventes" dot={false}/>
+              <Line type="monotone" dataKey="foodCost" stroke="#d4a574" strokeWidth={2} name="Coût matière" dot={false}/>
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── App principale ────────────────────────────────────────────────────────────
+
+const TITLES = {
+  dashboard:{title:'Tableau de bord',sub:'Jeudi 16 avril 2026'},
+  pos:      {title:'Point de vente', sub:'Caisse en ligne'},
+  stock:    {title:'Gestion du stock',sub:'Matières premières'},
+  recipes:  {title:'Fiches techniques',sub:'Recettes & coûts'},
+  reports:  {title:'Rapports & analytics',sub:'Intelligence métier'},
+  users:    {title:'Personnel',sub:'Équipe'},
+  settings: {title:'Paramètres',sub:'Configuration'},
+};
+
+export default function App() {
+  const [logged,setLogged]=useState(false);
+  const [view,setView]=useState('dashboard');
+  const [sideOpen,setSideOpen]=useState(false);
+  const [stock]=useState(STOCK);
+
+  if (!logged) return <Login onLogin={()=>setLogged(true)}/>;
+
+  return (
+    <div className="min-h-screen bg-neutral-50" style={{fontFamily:"'Manrope',system-ui,sans-serif"}}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400&family=Manrope:wght@300;400;500;600;700&display=swap');
+        .font-serif{font-family:'Playfair Display',Georgia,serif!important}
+        *{-webkit-font-smoothing:antialiased}
+      `}</style>
+      <div className="flex">
+        <Sidebar current={view} set={setView} logout={()=>setLogged(false)} open={sideOpen} setOpen={setSideOpen}/>
+        <div className="flex-1 min-w-0">
+          <Topbar title={TITLES[view].title} sub={TITLES[view].sub} onMenu={()=>setSideOpen(true)}/>
+          {view==='dashboard' && <Dashboard stock={stock}/>}
+          {view==='pos'       && <POS stock={stock}/>}
+          {view==='stock'     && <Stock stock={stock}/>}
+          {view==='recipes'   && <Recipes stock={stock}/>}
+          {view==='reports'   && <Reports/>}
+          {view==='users'     && <div className="p-8 text-neutral-500 font-serif text-2xl">Module Personnel — bientôt disponible</div>}
+          {view==='settings'  && <div className="p-8 text-neutral-500 font-serif text-2xl">Paramètres — bientôt disponible</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
